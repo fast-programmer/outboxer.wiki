@@ -1,5 +1,3 @@
-# Sidekiq Publisher Documentation
-
 ## Overview
 `bin/sidekiq_publisher` provides the necessary boilerplate to publish each outboxer message to a sidekiq job.
 
