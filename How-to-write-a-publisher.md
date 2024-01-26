@@ -72,5 +72,5 @@ at_exit { connection.close }
 ```
 
 ```
-RABBITMQ_URL=amqp://user:password@host:port bin/sidekiq_publisher
+RABBITMQ_URL=amqp://user:password@host:port bin/bunny_publisher
 ```
