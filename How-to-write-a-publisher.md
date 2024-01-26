@@ -11,14 +11,14 @@ require 'sidekiq'
 
 require_relative '../app/jobs/event_created_job'
 
-environment = ENV['RAILS_ENV'] || 'development'
-config = Outboxer::Database.config(environment: environment)
-Outboxer::Database.connect!(config: config.merge('pool' => 6))
-
 Sidekiq.configure_client do |config|
   redis_url = ENV['REDIS_URL'] || 'redis://localhost:6379/0'
   config.redis = { url: redis_url, size: 5 }
 end
+
+environment = ENV['RAILS_ENV'] || 'development'
+config = Outboxer::Database.config(environment: environment)
+Outboxer::Database.connect!(config: config.merge('pool' => 6))
 
 Outboxer::Publisher.publish!(
   thread_count: 5, queue_size: 10, poll_interval: 1,
@@ -45,16 +45,16 @@ require 'bundler/setup'
 require 'outboxer'
 require 'bunny'
 
-environment = ENV['RAILS_ENV'] || 'development'
-config = Outboxer::Database.config(environment: environment)
-Outboxer::Database.connect!(config: config.merge('pool' => 6))
-
 rabbitmq_url = ENV['RABBITMQ_URL'] || 'amqp://localhost:5672'
 connection = Bunny.new(rabbitmq_url)
 connection.start
 
 channel = connection.create_channel
 queue = channel.queue('events', durable: true)
+
+environment = ENV['RAILS_ENV'] || 'development'
+config = Outboxer::Database.config(environment: environment)
+Outboxer::Database.connect!(config: config.merge('pool' => 6))
 
 Outboxer::Publisher.publish!(
   thread_count: 5, queue_size: 10, poll_interval: 1,
