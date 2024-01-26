@@ -33,7 +33,7 @@ end
 
 ```
 bin/sidekiq_publisher
-RAILS_ENV=development REDIS_URL=redis://localhost:6379/0 bin/sidekiq_publisher
+REDIS_URL=redis://localhost:6379/0 RAILS_ENV=development bin/sidekiq_publisher
 ```
 
 ## Bunny
@@ -71,5 +71,5 @@ at_exit { connection.close }
 ```
 
 ```
-RABBITMQ_URL=amqp://localhost:5672 bin/bunny_publisher
+RABBITMQ_URL=amqp://localhost:5672 RAILS_ENV=staging bin/bunny_publisher
 ```
