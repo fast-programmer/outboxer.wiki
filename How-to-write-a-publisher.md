@@ -1,0 +1,3 @@
+Redis
+  Sidekiq
+  Bunny
