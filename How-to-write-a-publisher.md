@@ -21,7 +21,8 @@ Sidekiq.configure_client do |config|
 end
 
 Outboxer::Publisher.publish!(
-  thread_count: 5, queue_size: 10, poll_interval: 1
+  thread_count: 5, queue_size: 10, poll_interval: 1,
+  logger: Outboxer::Logger.new($stdout, level: Outboxer::Logger::DEBUG)
 ) do |outboxer_message|
   case outboxer_message.outboxer_messageable_type
   when 'Event'
