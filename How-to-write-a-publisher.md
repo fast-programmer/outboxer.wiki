@@ -44,8 +44,6 @@ require 'bundler/setup'
 require 'outboxer'
 require 'bunny'
 
-require_relative '../app/jobs/event_created_job'
-
 environment = ENV['RAILS_ENV'] || 'development'
 config = Outboxer::Database.config(environment: environment)
 Outboxer::Database.connect!(config: config.merge('pool' => 6))
@@ -72,5 +70,5 @@ at_exit { connection.close }
 ```
 
 ```
-RABBITMQ_URL=amqp://user:password@host:port bin/bunny_publisher
+RABBITMQ_URL=amqp://localhost:5672 bin/bunny_publisher
 ```
