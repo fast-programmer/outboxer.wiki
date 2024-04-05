@@ -1,9 +1,12 @@
 ```mermaid
 stateDiagram-v2
-    [*] --> unpublished
-    unpublished --> publishing: unpublished!
-    publishing --> (deleted): published!
-    publishing --> failed: failed!
-    failed --> unpublished: republish!
-    (deleted) --> [*]
+    [*] --> backlogged
+    backlogged --> queued
+    queued --> backlogged
+    queued --> publishing
+    publishing --> deleted
+    publishing --> failed
+    failed --> backlogged
+    failed --> deleted
+    deleted --> [*]
 ```
