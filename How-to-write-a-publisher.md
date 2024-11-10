@@ -16,17 +16,14 @@ Sidekiq.configure_client do |config|
   config.redis = { url: redis_url, size: 5 }
 end
 
-environment = ENV['RAILS_ENV'] || 'development'
-config = Outboxer::Database.config(environment: environment)
-Outboxer::Database.connect!(config: config.merge('pool' => 6))
-
 Outboxer::Publisher.publish!(
-  thread_count: 5, queue_size: 10, poll_interval: 1,
+  env: ENV['OUTBOXER_ENV'] || 'development',
+  buffer: 1000, concurrency: 5
   logger: Outboxer::Logger.new($stdout, level: Outboxer::Logger::DEBUG)
-) do |outboxer_message|
-  case outboxer_message.outboxer_messageable_type
+) do |message|
+  case message[:messageable_type]
   when 'Event'
-    EventCreatedJob.perform_async({ 'id' => outboxer_message.outboxer_messageable_id })
+    EventCreatedJob.perform_async({ 'id' => message[:messageable_id] })
   end
 end
 ```
