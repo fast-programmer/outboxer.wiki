@@ -1,12 +1,12 @@
 ```mermaid
 stateDiagram-v2
     [*] --> queued
-    queued --> dequeued
-    dequeued --> publishing
-    dequeued --> failed
+    queued --> buffered
+    buffered --> queued
+    buffered --> publishing
     publishing --> published
     publishing --> failed
-    published --> deleted
+    published --> [*]
     failed --> queued
-    deleted --> [*]
+    failed --> [*]
 ```
