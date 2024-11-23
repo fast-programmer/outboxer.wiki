@@ -6,6 +6,7 @@ stateDiagram-v2
     buffered --> publishing
     publishing --> published
     publishing --> queued
+    publishing --> failed
     published --> [*]
     failed --> queued
     failed --> [*]
