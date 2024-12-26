@@ -1,6 +1,14 @@
 # Best practices
 
+Publisher block should publish to a message broker and optionally log information for troubleshooting.
+
+It should not run application logic, CPU expensive operations.
+
+It should also be very lightweight and not load your full rails environment.
+
 ## Sidekiq
+
+Create a new job to handle publishing
 
 `touch app/jobs/outboxer_integration/message/publisher.rb`
 
