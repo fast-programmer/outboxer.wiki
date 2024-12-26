@@ -1,18 +1,20 @@
 # Best practices
 
-Publisher block should publish to a message broker and optionally log information for troubleshooting.
+Purpose: The publisher block should primarily interact with a message broker to publish messages and may optionally log details for troubleshooting.
 
-It should not run application logic, CPU expensive operations.
+Performance: It should avoid running application logic or CPU-intensive operations to maintain efficiency.
 
-It should also be very lightweight and not load your full rails environment.
+Environment: Ensure the publisher is lightweight and does not unnecessarily load the entire Rails environment.
 
 ## Sidekiq
 
-Create a new job to handle publishing
-
-`touch app/jobs/outboxer_integration/message/publisher.rb`
+```
+bin/rails generate job OutboxerIntegration::Message::Publisher
+```
 
 ```ruby
+# app/jobs/outboxer_integration/message/publish_job.rb
+
 module OutboxerIntegration
   module Message
     class PublishJob
@@ -26,7 +28,9 @@ module OutboxerIntegration
 end
 ```
 
-```
+```ruby
+# bin/outboxer_publisher
+
 Outboxer::Publisher.publish do |message|
   OutboxerIntegration::Message::PublishJob.perform_async({
     'messageable_id' => message[:messageable_id],
