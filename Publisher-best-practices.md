@@ -9,21 +9,24 @@ Environment: Ensure the publisher is lightweight and does not unnecessarily load
 ## Sidekiq
 
 ```
-bin/rails generate job OutboxerIntegration::Message::Publisher
+bin/rails generate job OutboxerIntegration::Message::Router
 ```
 
 ```ruby
-# app/jobs/outboxer_integration/message/publish_job.rb
+# app/jobs/outboxer_integration/message/route_job.rb
 
 module OutboxerIntegration
   module Message
-    class PublishJob
+    class RouteJob
       include Sidekiq::Job
 
       def perform(args)
-        # TODO: handle messageable here
+        case args['messageable_type']
+        when 'TestEvent'
+          # TODO: call handle
+        end
 
-        logger.info "Outboxer published message #{message[:id]} for "\
+        logger.info "Outboxer routed message #{message[:id]} for "\
           "#{message[:messageable_type]}::#{message[:messageable_id]}"
       end
     end
@@ -35,7 +38,7 @@ end
 # bin/outboxer_publisher
 
 Outboxer::Publisher.publish do |message|
-  OutboxerIntegration::Message::PublishJob.perform_async({
+  OutboxerIntegration::Message::RouteJob.perform_async({
     'messageable_id' => message[:messageable_id],
     'messageable_type' => message[:messageable_type] })
 end
