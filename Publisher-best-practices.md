@@ -22,6 +22,9 @@ module OutboxerIntegration
 
       def perform(args)
         # TODO: handle messageable here
+
+        logger.info "Outboxer published message #{message[:id]} for "\
+          "#{message[:messageable_type]}::#{message[:messageable_id]}"
       end
     end
   end
