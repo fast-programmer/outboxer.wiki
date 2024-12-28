@@ -1,8 +1,13 @@
 # Best practices
 
-## Sidekiq
+By default, the default Outboxer publisher maps model events to sidekiq job handlers like this:
 
-Update the publisher to require a job that is shared between the publisher script and your existing sidekiq backend.
+```
+when Accountify::Models::Invoice::CreatedEvent
+then Accountify::Invoice::CreatedJob.perform_async
+```
+
+## Sidekiq
 
 
 ```ruby
@@ -15,10 +20,6 @@ Outboxer::Publisher.publish do |message|
 end
 ```
 
-```
-bin/rails generate job OutboxerIntegration::Message::Publish
-```
-
 ```ruby
 # app/jobs/outboxer_integration/message/publish_job.rb
 
@@ -27,14 +28,21 @@ module OutboxerIntegration
     class PublishJob
       include Sidekiq::Job
 
+      sidekiq_options retry: false, backtrace: true
+
+      MESSAGEABLE_TYPE_REGEX = /\A([A-Za-z]+)::Models::([A-Za-z]+)::([A-Za-z]+)Event\z/
+
       def perform(args)
-        case args['messageable_type']
-        when 'OutboxerIntegration::Models::Test::Event'
-          OutboxerIntegration::Test::EventJob.perform_async({ 'id' => message[:messageable_id] })
+        messageable_type = args['messageable_type']
+
+        if !messageable_type.match(MESSAGEABLE_TYPE_REGEX)
+          raise StandardError, "Unexpected class name format: #{messageable_type}"
         end
 
-        logger.info "Outboxer published message #{message[:id]} for "\
-          "#{message[:messageable_type]}::#{message[:messageable_id]}"
+        namespace, model, event = messageable_type.match(MESSAGEABLE_TYPE_REGEX).captures
+        job_class_name = "#{namespace}::#{model}::#{event}Job"
+        job_class = job_class_name.constantize
+        job_class.perform_async({ 'id' => args['messageable_id'] })
       end
     end
   end
