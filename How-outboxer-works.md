@@ -1,7 +1,5 @@
 
-## How it works
-
-### 1. Queueing events
+# Queueing events
 
 ```mermaid
 sequenceDiagram
@@ -26,7 +24,7 @@ sequenceDiagram
 
 ```
 
-### 2. Publishing events
+### Publishing events
 
 ```mermaid
 sequenceDiagram
