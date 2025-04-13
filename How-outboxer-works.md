@@ -125,4 +125,45 @@ module Accountify
 
       { id: invoice.id, events: [{ id: event.id, type: event.type }] }
     end
+```
 
+# Publisher side
+
+```mermaid
+sequenceDiagram
+    participant CLI as bin/outboxer_publisher
+    participant P as Outboxer::Publisher
+    participant DB as Outboxer::Database
+    participant Q as Queue
+    participant M as Outboxer::Models::Message
+    participant W as OutboxerIntegration::PublishMessageJob (Sidekiq)
+
+    CLI->>P: parse_cli_options
+    CLI->>DB: connect(config)
+    CLI->>P: publish_message(&block)
+    activate P
+
+    P->>P: create (publisher record)
+    P->>Q: initialize in-memory queue
+
+    loop while publishing
+        P->>M: buffer(limit: N)
+        M-->>P: messages (status=queued)
+
+        P->>Q: push(message)
+
+        loop for each message
+            Q->>P: pop()
+            activate P
+            P->>M: publishing(id)
+            P->>W: perform_async(message_id, messageable_id, messageable_type)
+            W-->>P: enqueued
+            P->>M: published(id)
+            deactivate P
+        end
+    end
+
+    P->>P: terminate (status=terminating)
+    P->>DB: disconnect
+    deactivate P
+```
