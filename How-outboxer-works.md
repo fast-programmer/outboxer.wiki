@@ -28,6 +28,35 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+    participant CLI as bin/outboxer_publisher
+    participant P as Outboxer::Publisher
+    participant M as Outboxer::Models::Message
+    participant J as OutboxerIntegration::PublishMessageJob
+    participant R as Redis (Sidekiq)
+
+    CLI->>P: publish_message(&block)
+    activate P
+
+    P->>M: dequeue(status: "queued")
+
+    loop for each message
+        P->>M: update status: "publishing"
+        P->>J: perform_async(message_id, messageable_id, messageable_type)
+        J->>R: enqueue Sidekiq job
+        R-->>J: acknowledged
+        P->>M: update status: "published"
+    end
+
+    P-->>CLI: return
+    deactivate P
+
+```
+
+```mermaid
+```
+
+```mermaid
+sequenceDiagram
     participant P as Outboxer::Publisher
     participant M as Outboxer::Models::Message
     participant J as OutboxerIntegration::PublishMessageJob
