@@ -7,7 +7,8 @@ sequenceDiagram
     participant I as Accountify::Invoice
     participant L as Accountify::InvoiceLineItem
     participant C as Accountify::Contact
-    participant E as Event
+    participant E as Accountify::InvoiceDraftedEvent
+    note right of E: subclass of Event
     participant Q as Outboxer::Message
     participant M as Outboxer::Models::Message
 
@@ -32,7 +33,7 @@ sequenceDiagram
     S->>E: create! (event)
     activate E
     E-->>S: event created
-    note right of E: triggers after_create callback
+    note right of E: triggers Event's after_create callback
     E->>Q: Outboxer::Message.queue(messageable: event)
     activate Q
 
