@@ -1,3 +1,55 @@
+
+## How it works
+
+### 1. Queueing events
+
+```mermaid
+sequenceDiagram
+    participant A as Application Service
+    participant T as ActiveRecord::Base.transaction
+    participant E as Event
+    participant Q as Outboxer::Message
+    participant M as Outboxer::Models::Message
+
+    A->>T: begin
+    activate T
+
+    T->>E: create!
+    note right of E: in after_create callback
+    E->>Q: queue(messageable: event)
+    activate Q
+    Q->>M: create!(messageable: event, status: "queued")
+    deactivate Q
+
+    T->>T: commit
+    deactivate T
+
+```
+
+### 2. Publishing events
+
+```mermaid
+sequenceDiagram
+    participant P as Outboxer::Publisher
+    participant M as Outboxer::Models::Message
+    participant J as OutboxerIntegration::PublishMessageJob
+    participant R as Redis (Sidekiq)
+
+    P->>M: dequeue(status: "queued")
+    activate P
+
+    loop for each message
+        P->>M: update status: "publishing"
+        P->>J: perform_async(message_id, messageable_id, messageable_type)
+        J->>R: enqueue Sidekiq job
+        R-->>J: acknowledged
+        P->>M: update status: "published"
+    end
+
+    deactivate P
+```
+
+
 # Queue side
 
 ## Sequence diagram
