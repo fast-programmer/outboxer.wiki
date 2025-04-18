@@ -1,5 +1,5 @@
 
-# Queueing events
+### Queueing messages
 
 ```mermaid
 sequenceDiagram
@@ -24,7 +24,7 @@ sequenceDiagram
 
 ```
 
-### Publishing events
+### Publishing messages
 
 ```mermaid
 sequenceDiagram
