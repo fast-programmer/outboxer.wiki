@@ -1,5 +1,3 @@
-# Integrations
-
 You can integrate Outboxer with:
 
 * Sidekiq
@@ -9,7 +7,7 @@ You can integrate Outboxer with:
 ---
 
 
-## Sidekiq
+# Sidekiq
 
 ```ruby
 require "sidekiq"
@@ -29,7 +27,7 @@ end
 
 ---
 
-## RabbitMQ
+# RabbitMQ
 
 ```ruby
 require "bunny"
@@ -53,7 +51,7 @@ at_exit {
 
 ---
 
-## Kafka
+# Kafka
 
 ```ruby
 require "kafka"
