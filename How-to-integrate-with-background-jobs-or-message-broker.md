@@ -23,7 +23,7 @@ Sidekiq.configure_client do |client_config|
 end
 
 Outboxer::Publisher.publish_message(...) do |message|
-  EventCreatedJob.perform_async(message[:messageable_id], message[:messageable_type])
+  EventCreatedJob.perform_async(message[:messageable_id])
 end
 ```
 
