@@ -38,19 +38,33 @@ require "bunny"
 
 connection = Bunny.new(ENV["RABBITMQ_URL"] || "amqp://localhost")
 connection.start
-channel = connection.create_channel  # one shared channel for publishing
+
+channels = Array.new((ENV["CONCURRENCY"] || 1).to_i) do
+  ch = connection.create_channel
+  ch.confirm_select
+  ch
+end
+channel_count = channels.size
+
+thread_local_channel = -> {
+  channels[Thread.current.object_id % channel_count]
+}
 
 Outboxer::Publisher.publish_message(...) do |message|
+  channel = thread_local_channel.call
+
   channel.default_exchange.publish(
     message.to_json,
     routing_key: "outboxer.events.#{message[:messageable_type].underscore}"
   )
+
+  channel.wait_for_confirms
 end
 
-at_exit { 
-  channel.close if channel.open?
+at_exit do
+  channels.each { |ch| ch.close if ch.open? }
   connection.close if connection.open?
-}
+end
 ```
 
 ---
