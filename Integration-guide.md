@@ -10,6 +10,8 @@ You can integrate Outboxer with:
 # Sidekiq
 
 ```ruby
+# bin/outboxer_publisher
+
 require "sidekiq"
 require_relative "../app/jobs/event_created_job"
 
@@ -30,6 +32,8 @@ end
 # RabbitMQ
 
 ```ruby
+# bin/outboxer_publisher
+
 require "bunny"
 
 connection = Bunny.new(ENV["RABBITMQ_URL"] || "amqp://localhost")
@@ -54,6 +58,8 @@ at_exit {
 # Kafka
 
 ```ruby
+# bin/outboxer_publisher
+
 require "kafka"
 
 kafka = Kafka.new([ENV["KAFKA_BROKERS"] || "localhost:9092"])
