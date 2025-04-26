@@ -8,6 +8,7 @@ You can integrate Outboxer with:
 
 ---
 
+
 ## Sidekiq
 
 ```ruby
@@ -17,7 +18,7 @@ require_relative "../app/jobs/event_created_job"
 Sidekiq.configure_client do |client_config|
   client_config.redis = {
     url: ENV["REDIS_URL"] || "redis://localhost:6379",
-    size: ENV["CONCURRENCY"] || 1
+    size: (ENV["CONCURRENCY"] || 1).to_i
   }
 end
 
@@ -35,17 +36,19 @@ require "bunny"
 
 connection = Bunny.new(ENV["RABBITMQ_URL"] || "amqp://localhost")
 connection.start
-channel = connection.create_channel
-exchange = channel.direct("outboxer")
+channel = connection.create_channel  # one shared channel for publishing
 
 Outboxer::Publisher.publish_message(...) do |message|
-  exchange.publish(
+  channel.default_exchange.publish(
     message.to_json,
     routing_key: "outboxer.events.#{message[:messageable_type].underscore}"
   )
 end
 
-at_exit { connection.close }
+at_exit { 
+  channel.close if channel.open?
+  connection.close if connection.open?
+}
 ```
 
 ---
