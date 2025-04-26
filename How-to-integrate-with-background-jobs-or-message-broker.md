@@ -17,9 +17,8 @@ require_relative "../app/jobs/event_created_job"
 Sidekiq.configure_client do |client_config|
   client_config.redis = {
     url: ENV["REDIS_URL"] || "redis://localhost:6379",
-    size: options[:concurrency]
+    size: ENV["CONCURRENCY"] || 1
   }
-  client_config.logger = logger
 end
 
 Outboxer::Publisher.publish_message(...) do |message|
