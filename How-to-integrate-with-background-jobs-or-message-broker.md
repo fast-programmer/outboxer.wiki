@@ -51,7 +51,7 @@ at_exit { connection.close }
 
 ---
 
-## 🛜 Kafka
+## Kafka
 
 ```ruby
 require "kafka"
