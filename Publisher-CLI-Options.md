@@ -5,7 +5,7 @@
 # Options
 
 | Short | Long | Argument | Default | Description |
-|:-----:|:-----|:---------|:--------|:------------|
+|:-----:|:-------|:---------|:--------|:------------|
 | `-b` | `--buffer-size` | Integer | 100 | Maximum number of messages to buffer for publishing |
 | `-c` | `--concurrency` | Integer | 1 | Number of worker threads reading messages from buffer |
 | `-t` | `--tick-interval` | Float (seconds) | 0.1 | Base sleep interval used for responsive shutdown and polling |
