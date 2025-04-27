@@ -3,7 +3,7 @@
 When building distributed or event-driven systems, it's common to perform two actions in sequence:
 
 1. Insert a record into the database (e.g., creating an event).
-2. Enqueue a job to handle the event asynchronously (e.g., using Sidekiq, Kafka, etc.).
+2. Queue a background job or publish a message to handle the event asynchronously (e.g., using Sidekiq, Kafka, etc.).
 
 This requirement however introduces a critical bug known as the **dual write problem**.
 
