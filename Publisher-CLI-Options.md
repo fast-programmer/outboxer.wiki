@@ -6,8 +6,8 @@
 
 | Short | Long | Argument | Default | Description |
 |:-----:|:-----|:---------|:--------|:------------|
-| `-b` | `--buffer-size` | Integer | 100 | Maximum number of messages to buffer before publishing |
-| `-c` | `--concurrency` | Integer | 1 | Number of threads used for publishing messages concurrently |
+| `-b` | `--buffer-size` | Integer | 100 | Maximum number of messages to buffer for publishing |
+| `-c` | `--concurrency` | Integer | 1 | Number of worker threads reading messages from buffer |
 | `-t` | `--tick-interval` | Float (seconds) | 0.1 | Base sleep interval used for responsive shutdown and polling |
 | `-p` | `--poll-interval` | Float (seconds) | 5.0 | How often to poll the database when no messages are available |
 | `-a` | `--heartbeat-interval` | Float (seconds) | 5.0 | How often to update publisher metrics and check system status |
