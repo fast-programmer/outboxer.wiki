@@ -20,7 +20,7 @@
 | `-V` | `--version` | - | - | Print Outboxer version and exit |
 | `-h` | `--help` | - | - | Show help message and exit |
 
-## Examples
+# Examples
 
 Publish messages from a custom buffer size using 5 worker threads:
 
