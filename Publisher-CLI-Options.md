@@ -22,14 +22,14 @@
 
 ## Examples
 
-Start Outboxer Publisher with 5 worker threads and a custom buffer size:
+Publish messages from a custom buffer size using 5 worker threads:
 
-    bin/outboxer_publisher -c 5 -b 500
+    bin/outboxer_publisher -b 500 -c 5
 
 Use a custom config file:
 
     bin/outboxer_publisher -C config/outboxer_override.yml
 
-Enable more frequent sweeping of old messages:
+Enable more frequent deletion of published messages:
 
     bin/outboxer_publisher --sweep-interval 30 --sweep-retention 3600
