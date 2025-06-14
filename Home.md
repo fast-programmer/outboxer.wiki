@@ -2,27 +2,14 @@
 
 ## 🔀 Foundation
 
-1. **[Introduction](#introduction)**  
-   *Why Outboxer exists. Event-driven architecture + DDD + the outbox pattern.*
+1. **[Decoupling with Events](#decoupling-with-events)**  
+   *How to migrate to an event driven architecture*
 
-2. **[Decoupling with Events](#decoupling-with-events)**  
-   *How `Outboxer::Message.queue` helps aggregates emit events without tight coupling.*
-
-3. **[The Transactional Outbox Pattern](#the-transactional-outbox-pattern)**  
+2. **[The Transactional Outbox Pattern](#the-transactional-outbox-pattern)**  
    *How to avoid message loss and maintain consistency.*
 
-4. **[Use a Callback to DRY Up Message Queuing](#use-a-callback-to-dry-up-message-queuing)**  
+3. **[Use a Callback to DRY Up Message Queuing](#use-a-callback-to-dry-up-message-queuing)**  
    *Use a base `Event` class with an `after_create` hook to reduce repetition and ensure consistency.*
-
----
-
-## 📘 Introduction
-
-**Outboxer** is a battle-tested implementation of the [transactional outbox pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html) for **Ruby on Rails** applications.
-
-It helps you build reliable **event-driven systems** grounded in **Domain-Driven Design (DDD)** principles—without the risk of lost messages, tight coupling, or inconsistent state.
-
-Outboxer works by capturing **events** inside the same transaction as your business logic, and publishing them safely after commit using `Outboxer::Message.queue`.
 
 ---
 
