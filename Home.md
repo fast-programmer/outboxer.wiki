@@ -16,15 +16,26 @@
 
 ---
 
-## Define Ubiquitous Language
+## Define Ubiquitous Language in Bounded Contexts
 
-Start by identifying domain concepts in your bounded context. For example, in the `Accountify` context, **voiding an invoice** is a meaningful domain action. We want to:
+Start by identifying domain concepts in your bounded context.
+
+For example, in the `Accountify` context, **voiding an invoice** is a meaningful domain action. We want to:
 
 - Capture this behavior explicitly
 - Represent it in code using a clear name
 - Allow other systems to react to it without tight coupling
 
-This leads us to define a domain event: `InvoiceVoidedEvent`.
+This leads us to define a domain event: `Accountify::InvoiceVoidedEvent`.
+
+### Sample Domain Events in Accountify
+
+| Action                          | Event Class                         | Event Name                    |
+|-------------------------------|-------------------------------------|-------------------------------|
+| An invoice is finalised       | `InvoiceFinalisedEvent`             | `Accountify::InvoiceFinalisedEvent` |
+| An invoice is voided          | `InvoiceVoidedEvent`                | `Accountify::InvoiceVoidedEvent`    |
+| A customer updates payment    | `PaymentMethodUpdatedEvent`         | `Accountify::PaymentMethodUpdatedEvent` |
+| A statement is downloaded     | `StatementDownloadedEvent`          | `Accountify::StatementDownloadedEvent` |
 
 ---
 
