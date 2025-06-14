@@ -1,6 +1,6 @@
-# 📃 Outboxer Wiki – Table of Contents
+# Outboxer Wiki – Table of Contents
 
-## 🔀 Foundation
+## Foundation
 
 1. **[Decoupling with Events](#decoupling-with-events)**  
    *How to migrate to an event driven architecture*
@@ -13,7 +13,7 @@
 
 ---
 
-## 🔄 Decoupling with Events
+## Decoupling with Events
 
 ### The Problem
 
@@ -99,7 +99,7 @@ end
 
 ---
 
-## 💾 The Transactional Outbox Pattern
+## The Transactional Outbox Pattern
 
 ### The Problem: Lost or Inconsistent Events
 
@@ -151,7 +151,7 @@ You can use Sidekiq, Delayed Job, or any background job system.
 
 ---
 
-## 🪝 Use a Callback to DRY Up Message Queuing
+## Use a Callback to DRY Up Message Queuing
 
 ### The Problem: Repeating Yourself
 
