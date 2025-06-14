@@ -2,14 +2,29 @@
 
 ## Foundation
 
-1. **[Decoupling with Events](#decoupling-with-events)**  
-   *How to migrate to an event driven architecture*
+1. **[Define Ubiquitous Language](#define-ubiquitous-language)**  
+   *Model your core business actions clearly, per bounded context.*
 
-2. **[The Transactional Outbox Pattern](#the-transactional-outbox-pattern)**  
+2. **[Decoupling with Events](#decoupling-with-events)**  
+   *How to migrate to an event-driven architecture.*
+
+3. **[The Transactional Outbox Pattern](#the-transactional-outbox-pattern)**  
    *How to avoid message loss and maintain consistency.*
 
-3. **[Use a Callback to DRY Up Message Queuing](#use-a-callback-to-dry-up-message-queuing)**  
+4. **[Use a Callback to DRY Up Message Queuing](#use-a-callback-to-dry-up-message-queuing)**  
    *Use a base `Event` class with an `after_create` hook to reduce repetition and ensure consistency.*
+
+---
+
+## Define Ubiquitous Language
+
+Start by identifying domain concepts in your bounded context. For example, in the `Accountify` context, **voiding an invoice** is a meaningful domain action. We want to:
+
+- Capture this behavior explicitly
+- Represent it in code using a clear name
+- Allow other systems to react to it without tight coupling
+
+This leads us to define a domain event: `InvoiceVoidedEvent`.
 
 ---
 
@@ -69,7 +84,7 @@ end
 
 ---
 
-### Step 3: Start with a Stateless Application Service
+### Step 3: Use a Stateless Application Service
 
 To decouple side effects, begin by creating an event and queuing a background job in the application service.
 
