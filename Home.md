@@ -37,7 +37,7 @@ Now define a domain event that inherits from it:
 
 ```ruby
 module Accountify
-  class InvoiceFinalisedEvent < Event
+  class InvoiceVoidedEvent < Event
     belongs_to :eventable, polymorphic: true
   end
 end
@@ -55,9 +55,9 @@ class EventCreatedJob
     event = Event.find(event_id)
 
     case event.type
-    when "Accountify::InvoiceFinalisedEvent"
-      Notifier.send_invoice_finalised_email(event.body["invoice_id"])
-      Analytics.track_invoice_finalised(event.tenant_id, event.body)
+    when "Accountify::InvoiceVoidedEvent"
+      Notifier.send_invoice_voided_email(event.body["invoice_id"])
+      Analytics.track_invoice_voided(event.tenant_id, event.body)
 
     # Add other event types here
     else
@@ -78,12 +78,12 @@ module Accountify
   module InvoiceService
     extend self
 
-    def finalise(user_id:, tenant_id:, id:)
+    def void(user_id:, tenant_id:, id:)
       ActiveRecord::Base.transaction do
         invoice = Invoice.find(id)
-        invoice.update!(status: 'finalised')
+        invoice.update!(status: 'voided')
 
-        event = InvoiceFinalisedEvent.create!(
+        event = InvoiceVoidedEvent.create!(
           user_id: user_id,
           tenant_id: tenant_id,
           eventable: invoice,
@@ -118,9 +118,9 @@ Outboxer solves this using the **transactional outbox pattern**. Just queue the 
 
 ```ruby
 ActiveRecord::Base.transaction do
-  invoice.update!(status: 'finalised')
+  invoice.update!(status: 'voided')
 
-  event = InvoiceFinalisedEvent.create!(
+  event = InvoiceVoidedEvent.create!(
     user_id: user_id,
     tenant_id: tenant_id,
     eventable: invoice,
@@ -158,7 +158,7 @@ You can use Sidekiq, Delayed Job, or any background job system.
 Every time you create an event, you also need to remember to queue it:
 
 ```ruby
-event = InvoiceFinalisedEvent.create!(...)
+event = InvoiceVoidedEvent.create!(...)
 Outboxer::Message.queue(messageable: event)
 ```
 
@@ -172,8 +172,6 @@ Define an after_save callback that automatically queues outboxer messages:
 
 ```ruby
 class Event < ApplicationRecord
-  # ...
-
   after_create do
     Outboxer::Message.queue(messageable: self)
   end
@@ -184,7 +182,7 @@ Now your event classes inherit from this:
 
 ```ruby
 module Accountify
-  class InvoiceFinalisedEvent < Event
+  class InvoiceVoidedEvent < Event
     belongs_to :eventable, polymorphic: true
   end
 end
@@ -201,12 +199,12 @@ module Accountify
   module InvoiceService
     extend self
 
-    def finalise(user_id:, tenant_id:, id:)
+    def void(user_id:, tenant_id:, id:)
       ActiveRecord::Base.transaction do
         invoice = Invoice.find(id)
-        invoice.update!(status: 'finalised')
+        invoice.update!(status: 'voided')
 
-        InvoiceFinalisedEvent.create!(
+        InvoiceVoidedEvent.create!(
           user_id: user_id,
           tenant_id: tenant_id,
           eventable: invoice,
