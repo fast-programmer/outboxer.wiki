@@ -10,7 +10,7 @@ For example, in the `Accounting` bounded context, a business action like **voidi
 - Represent it clearly in code
 - Allow other parts of the system to react without tight coupling
 
-This leads us to a domain event: `Accounting::InvoiceVoidedEvent`.
+This leads us to a pattern `Accounting::Invoice.void -> Accounting::InvoiceVoidedEvent`.
 
 ---
 
