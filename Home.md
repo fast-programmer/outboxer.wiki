@@ -179,13 +179,13 @@ This is easy to forget and clutters your code.
 
 ---
 
-### The Solution: Use a Base Event Class
+### The Solution: Use a callback in the base event class
 
-Define a base `Event` class that automatically queues messages:
+Define an after_save callback that automatically queues outboxer messages:
 
 ```ruby
 class Event < ApplicationRecord
-  self.abstract_class = true
+  # ...
 
   after_create do
     Outboxer::Message.queue(messageable: self)
