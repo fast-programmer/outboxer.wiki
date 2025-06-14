@@ -1,59 +1,114 @@
-# Outboxer
+# 📃 Outboxer Wiki – Table of Contents
 
-## Table of Contents
+## 🔀 Foundation
 
-- [Decoupling with Events](#decoupling-with-events)
-  - [The Problem](#the-problem)
-  - [The Solution: Emit Events](#the-solution-emit-events)
-  - [Why this matters](#why-this-matters)
-- [💾 The Transactional Outbox Pattern](#-the-transactional-outbox-pattern)
-  - [The Problem: Lost or Inconsistent Events](#the-problem-lost-or-inconsistent-events)
-  - [The Solution: Queue Messages Transactionally](#the-solution-queue-messages-transactionally)
-  - [Publishing the Messages](#publishing-the-messages)
-  - [Why this works](#why-this-works)
+1. **[Introduction](#introduction)**  
+   *Why Outboxer exists. Event-driven architecture + DDD + the outbox pattern.*
+
+2. **[Decoupling with Events](#decoupling-with-events)**  
+   *How `Outboxer::Message.queue` helps aggregates emit events without tight coupling.*
+
+3. **[The Transactional Outbox Pattern](#the-transactional-outbox-pattern)**  
+   *How to avoid message loss and maintain consistency.*
+
+4. **[Use a Callback to DRY Up Message Queuing](#use-a-callback-to-dry-up-message-queuing)**  
+   *Use a base `Event` class with an `after_create` hook to reduce repetition and ensure consistency.*
 
 ---
 
+## 📘 Introduction
 
-## Decoupling with Events
+**Outboxer** is a battle-tested implementation of the [transactional outbox pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html) for **Ruby on Rails** applications.
+
+It helps you build reliable **event-driven systems** grounded in **Domain-Driven Design (DDD)** principles—without the risk of lost messages, tight coupling, or inconsistent state.
+
+Outboxer works by capturing **events** inside the same transaction as your business logic, and publishing them safely after commit using `Outboxer::Message.queue`.
+
+---
+
+## 🔄 Decoupling with Events
 
 ### The Problem
 
-In many Rails apps, models are responsible for triggering everything:
+Ever seen a model that does everything? From saving records to sending emails and syncing with external services?
 
-- Sending emails  
-- Enqueuing jobs  
-- Syncing with external systems  
-- Updating dashboards  
+That’s a recipe for trouble. When logic, integrations, and infrastructure mix in the same place, bugs become harder to track and tests become fragile. One change can break ten things.
 
-This leads to **tight coupling**—where core business logic is tangled with infrastructure code. Over time, changes become riskier, tests more brittle, and debugging harder.
+---
 
-### The Solution: Create Events
+### Step 1: Create a Root Event Class
 
-Instead of directly triggering everything, a model just **queues a message** describing what happened. Other parts of the system can react later—without knowing or caring about the source.
+Start with a base event class to standardize how you track meaningful business actions:
+
+```ruby
+class Event < ApplicationRecord
+  self.abstract_class = true
+end
+```
+
+Now define a domain event that inherits from it:
 
 ```ruby
 module Accountify
-  class Invoice < ApplicationRecord
-    def finalise!
-      update!(status: 'finalised')
+  class InvoiceFinalisedEvent < Event
+    belongs_to :eventable, polymorphic: true
+  end
+end
+```
 
-      Outboxer::Message.queue(
-        messageable: self,
-        type: 'Accountify::Invoice::Finalised'
-      )
+---
+
+### Step 2: Define an Event Handler Job
+
+```ruby
+class EventCreatedJob
+  include Sidekiq::Job
+
+  def perform(event_id)
+    event = Event.find(event_id)
+
+    case event.type
+    when "Accountify::InvoiceFinalisedEvent"
+      Notifier.send_invoice_finalised_email(event.body["invoice_id"])
+      Analytics.track_invoice_finalised(event.tenant_id, event.body)
+
+    # Add other event types here
+    else
+      Rails.logger.warn("Unhandled event type: #{event.type}")
     end
   end
 end
 ```
 
-The model stays focused. The message acts as a signal that something meaningful occurred.
+---
 
-### Why this matters
+### Step 3: Start with a Stateless Application Service
 
-- Aggregates remain clean and focused  
-- Behavior can be extended without modifying core logic  
-- System is easier to test, understand, and evolve  
+To decouple side effects, begin by creating an event and queuing a background job in the application service.
+
+```ruby
+module Accountify
+  module InvoiceService
+    extend self
+
+    def finalise(user_id:, tenant_id:, id:)
+      ActiveRecord::Base.transaction do
+        invoice = Invoice.find(id)
+        invoice.update!(status: 'finalised')
+
+        event = InvoiceFinalisedEvent.create!(
+          user_id: user_id,
+          tenant_id: tenant_id,
+          eventable: invoice,
+          body: { invoice_id: invoice.id }
+        )
+
+        EventCreatedJob.perform_async(event.id)
+      end
+    end
+  end
+end
+```
 
 ---
 
@@ -61,46 +116,128 @@ The model stays focused. The message acts as a signal that something meaningful 
 
 ### The Problem: Lost or Inconsistent Events
 
-If you update a record and publish an event in separate steps, it's easy to run into subtle, high-risk bugs:
+If you update a record and publish a message in two separate steps, you risk:
 
-- The record saves, but the event fails to publish  
-- The event publishes, but the database transaction rolls back  
+- Saving the record but losing the message  
+- Sending the message but rolling back the record  
 
-This leaves the system in an inconsistent state.
+This leads to inconsistent state between systems.
 
-### The Solution: Queue Messages Transactionally
+---
 
-Outboxer uses the **transactional outbox pattern** to ensure event reliability. You use `Outboxer::Message.queue` inside the same transaction as your business logic:
+### The Solution: Queue Messages in the Same Transaction
+
+Outboxer solves this using the **transactional outbox pattern**. Just queue the message in the same transaction:
 
 ```ruby
 ActiveRecord::Base.transaction do
-  contact = Contact.create!(...)
+  invoice.update!(status: 'finalised')
 
-  Outboxer::Message.queue(
-    messageable: contact,
-    type: 'Accountify::Contact::Created'
+  event = InvoiceFinalisedEvent.create!(
+    user_id: user_id,
+    tenant_id: tenant_id,
+    eventable: invoice,
+    body: { invoice_id: invoice.id }
   )
+
+  Outboxer::Message.queue(messageable: event)
 end
 ```
 
-The message is only saved if the transaction commits successfully.
+Outboxer will only publish the message if the transaction commits successfully.
 
-### Publishing the Messages
+---
 
-Messages are later published by a background job or loop:
+### Background Publisher
+
+Run a loop or background worker to publish messages:
 
 ```ruby
 Outboxer::Publisher.publish_messages do |_, messages|
   messages.each do |message|
-    Sidekiq.perform_async("HandleMessageJob", message.payload)
+    EventCreatedJob.perform_async(message.messageable_id)
   end
 end
 ```
 
-### Why this works
-
-- Messages are only published after successful commits  
-- There’s no need to coordinate message delivery manually  
-- The system remains consistent, even during crashes or retries  
+You can use Sidekiq, Delayed Job, or any background job system.
 
 ---
+
+## 🪝 Use a Callback to DRY Up Message Queuing
+
+### The Problem: Repeating Yourself
+
+Every time you create an event, you also need to remember to queue it:
+
+```ruby
+event = InvoiceFinalisedEvent.create!(...)
+Outboxer::Message.queue(messageable: event)
+```
+
+This is easy to forget and clutters your code.
+
+---
+
+### The Solution: Use a Base Event Class
+
+Define a base `Event` class that automatically queues messages:
+
+```ruby
+class Event < ApplicationRecord
+  self.abstract_class = true
+
+  after_create do
+    Outboxer::Message.queue(messageable: self)
+  end
+end
+```
+
+Now your event classes inherit from this:
+
+```ruby
+module Accountify
+  class InvoiceFinalisedEvent < Event
+    belongs_to :eventable, polymorphic: true
+  end
+end
+```
+
+---
+
+### Application Services Stay Clean
+
+Your service now just creates the event:
+
+```ruby
+module Accountify
+  module InvoiceService
+    extend self
+
+    def finalise(user_id:, tenant_id:, id:)
+      ActiveRecord::Base.transaction do
+        invoice = Invoice.find(id)
+        invoice.update!(status: 'finalised')
+
+        InvoiceFinalisedEvent.create!(
+          user_id: user_id,
+          tenant_id: tenant_id,
+          eventable: invoice,
+          body: { invoice_id: invoice.id }
+        )
+      end
+    end
+  end
+end
+```
+
+No need to call `Outboxer::Message.queue`—it happens automatically.
+
+---
+
+### Why This Works
+
+- ✅ Ensures every event is queued safely  
+- ✅ Reduces boilerplate  
+- ✅ Keeps services focused on business logic  
+- ✅ Still uses the transactional outbox pattern under the hood
