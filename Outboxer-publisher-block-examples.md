@@ -92,8 +92,8 @@ end
 messages.each do |message|
   KafkaClient.producer.produce(
     message.to_json,
-    topic: "events",
-    key: message[:messageable_type]
+    topic: "messages",
+    key: "#{message[:messageable_type]}:#{message[:messageable_id]}"
   )
 
   Outboxer::Message.published_by_ids(
@@ -120,8 +120,8 @@ begin
   messages.each do |message|
     KafkaClient.producer.produce(
       message.to_json,
-      topic: "events",
-      key: message[:messageable_type]
+      topic: "messages",
+      key: "#{message[:messageable_type]}:#{message[:messageable_id]}"
     )
   end
 
