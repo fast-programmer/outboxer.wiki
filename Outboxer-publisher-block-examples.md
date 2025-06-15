@@ -2,19 +2,6 @@ This page shows how to implement different message publishing strategies inside 
 
 The block passed to `Outboxer::Publisher.publish_messages` is responsible for publishing each message and marking it as either `published` or `failed`.
 
-## Message Format
-
-Messages passed into the block are hashes with at least:
-
-```ruby
-{
-  id: Integer,
-  messageable_type: String,
-  messageable_id: Integer,
-  ...
-}
-```
-
 ## Sidekiq Integration
 
 ### Single Job Per Message
