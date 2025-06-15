@@ -30,26 +30,25 @@ end
 
 ```ruby
 begin
-  jobs = messages.map do |message|
-    job_class = Object.const_get("#{message[:messageable_type]}CreatedJob")
-    [job_class, [message[:id]]]
+  grouped_jobs = messages.group_by do |message|
+    Object.const_get("#{message[:messageable_type]}CreatedJob")
   end
 
-  jobs.group_by(&:first).each do |job_class, grouped_jobs|
+  grouped_jobs.each do |job_class, grouped_messages|
     Sidekiq::Client.push_bulk(
       'class' => job_class,
-      'args'  => grouped_jobs.map(&:last)
+      'args'  => grouped_messages.map { |m| [m[:id]] }
     )
   end
 
   Outboxer::Message.published_by_ids(
-    ids: messages.map { |message| message[:id] },
+    ids: messages.map { |m| m[:id] },
     publisher_id: publisher[:id],
     publisher_name: publisher[:name]
   )
 rescue => exception
   Outboxer::Message.failed_by_ids(
-    ids: messages.map { |message| message[:id] },
+    ids: messages.map { |m| m[:id] },
     exception: exception,
     publisher_id: publisher[:id],
     publisher_name: publisher[:name]
@@ -58,8 +57,6 @@ end
 ```
 
 ## RabbitMQ (Bunny) Integration
-
-### Per-Message Publish
 
 ```ruby
 messages.each do |message|
@@ -85,35 +82,6 @@ end
 ```
 
 ## Kafka Integration (ruby-kafka)
-
-### Single Message
-
-```ruby
-messages.each do |message|
-  KafkaClient.producer.produce(
-    message.to_json,
-    topic: "messages",
-    key: "#{message[:messageable_type]}:#{message[:messageable_id]}"
-  )
-
-  Outboxer::Message.published_by_ids(
-    ids: [message[:id]],
-    publisher_id: publisher[:id],
-    publisher_name: publisher[:name]
-  )
-rescue => exception
-  Outboxer::Message.failed_by_ids(
-    ids: [message[:id]],
-    exception: exception,
-    publisher_id: publisher[:id],
-    publisher_name: publisher[:name]
-  )
-end
-
-KafkaClient.producer.deliver_messages
-```
-
-### Bulk Produce + Deliver
 
 ```ruby
 begin
