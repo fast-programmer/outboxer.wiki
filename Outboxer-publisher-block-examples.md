@@ -37,18 +37,18 @@ begin
   grouped_jobs.each do |job_class, grouped_messages|
     Sidekiq::Client.push_bulk(
       'class' => job_class,
-      'args'  => grouped_messages.map { |m| [m[:id]] }
+      'args'  => grouped_messages.map { |message| [message[:id]] }
     )
   end
 
   Outboxer::Message.published_by_ids(
-    ids: messages.map { |m| m[:id] },
+    ids: messages.map { |message| message[:id] },
     publisher_id: publisher[:id],
     publisher_name: publisher[:name]
   )
 rescue => exception
   Outboxer::Message.failed_by_ids(
-    ids: messages.map { |m| m[:id] },
+    ids: messages.map { |message| message[:id] },
     exception: exception,
     publisher_id: publisher[:id],
     publisher_name: publisher[:name]
