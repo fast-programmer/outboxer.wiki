@@ -43,13 +43,13 @@ begin
   end
 
   Outboxer::Message.published_by_ids(
-    ids: messages.map { |m| m[:id] },
+    ids: messages.map { |message| message[:id] },
     publisher_id: publisher[:id],
     publisher_name: publisher[:name]
   )
 rescue => exception
   Outboxer::Message.failed_by_ids(
-    ids: messages.map { |m| m[:id] },
+    ids: messages.map { |message| message[:id] },
     exception: exception,
     publisher_id: publisher[:id],
     publisher_name: publisher[:name]
@@ -128,13 +128,13 @@ begin
   KafkaClient.producer.deliver_messages
 
   Outboxer::Message.published_by_ids(
-    ids: messages.map { |m| m[:id] },
+    ids: messages.map { |message| message[:id] },
     publisher_id: publisher[:id],
     publisher_name: publisher[:name]
   )
 rescue => exception
   Outboxer::Message.failed_by_ids(
-    ids: messages.map { |m| m[:id] },
+    ids: messages.map { |message| message[:id] },
     exception: exception,
     publisher_id: publisher[:id],
     publisher_name: publisher[:name]
