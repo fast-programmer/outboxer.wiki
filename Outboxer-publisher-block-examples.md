@@ -192,6 +192,34 @@ Outboxer::Publisher.publish_messages(
 end
 ```
 
+## End to end testing
+
+```ruby
+require "rails_helper"
+
+RSpec.describe "Outboxer publisher integration", type: :integration do
+  it "publishes a batch of messages" do
+    messages = 10.times.map do |i|
+      Outboxer::Message.queue(
+        messageable_type: "Event",
+        messageable_id: i.to_s
+      )
+    end
+
+    pid = spawn("bin/outboxer_publisher")
+    sleep 5
+    Process.kill("TERM", pid)
+    Process.wait(pid)
+
+    published_ids = Outboxer::Message
+      .list(status: :published)[:messages]
+      .map { |message| message[:id] }
+
+    expect(published_ids).to include(*messages.map(&:id))
+  end
+end
+```
+
 ## Notes
 
 - Always call `published_by_ids` or `failed_by_ids` for every message.
