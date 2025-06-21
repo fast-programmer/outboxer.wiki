@@ -139,6 +139,59 @@ Outboxer::Publisher.publish_messages do |publisher, messages|
 end
 ```
 
+## AWS SQS (aws-sdk-sqs)
+
+```ruby
+require "aws-sdk-sqs"
+
+sqs_client = Aws::SQS::Client.new
+queue_url = ENV.fetch("AWS_SQS_QUEUE_URL")
+
+Outboxer::Publisher.publish_messages(
+  concurrency: 4,
+  batch_size: 10,
+  logger: logger
+) do |publisher, messages|
+  messages.each_slice(10) do |message_batch|
+    entries = message_batch.map do |message|
+      {
+        id: message[:id].to_s,
+        message_body: message.to_json,
+      }
+    end
+
+    begin
+      response = sqs_client.send_message_batch(queue_url: queue_url, entries: entries)
+
+      successful_ids = response.successful.map(&:id).map(&:to_i)
+      failed_ids     = response.failed.map(&:id).map(&:to_i)
+
+      Outboxer::Message.published_by_ids(
+        ids: successful_ids,
+        publisher_id: publisher[:id],
+        publisher_name: publisher[:name]
+      ) if !successful_ids.empty?
+
+      Outboxer::Message.failed_by_ids(
+        ids: failed_ids,
+        exception: StandardError.new("Some messages failed in batch send"),
+        publisher_id: publisher[:id],
+        publisher_name: publisher[:name]
+      ) if !failed_ids.empty?
+    rescue => exception
+      logger.error "[outboxer] Batch failed: #{exception.class} #{exception.message}"
+
+      Outboxer::Message.failed_by_ids(
+        ids: message_batch.map { |message| message[:id] },
+        exception: exception,
+        publisher_id: publisher[:id],
+        publisher_name: publisher[:name]
+      )
+    end
+  end
+end
+```
+
 ## Notes
 
 - Always call `published_by_ids` or `failed_by_ids` for every message.
