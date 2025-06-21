@@ -222,6 +222,5 @@ end
 
 ## Notes
 
-- Always call `published_by_ids` or `failed_by_ids` for every message.
-- For bulk publishing, you must still mark all messages to avoid them being stuck in "publishing" state.
-- These examples assume each message can be mapped to a job or topic using `messageable_type`.
+- The block passed to publish_messages must be thread-safe.
+- Always call `published_by_ids` or `failed_by_ids` at least once for every message.
