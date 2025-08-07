@@ -1,6 +1,7 @@
 You can integrate Outboxer with:
 
 * Sidekiq
+* SQS
 * RabbitMQ (bunny)
 * Kafka (ruby-kafka)
 
@@ -60,6 +61,84 @@ Outboxer::Publisher.publish_messages(batch_size: 1_000, concurrency: 5) do |publ
     )
   end
 end
+```
+
+---
+
+# SQS
+
+```ruby
+#!/usr/bin/env ruby
+
+require "bundler/setup"
+require "outboxer"
+require "aws-sdk-sqs"
+
+cli_options = Outboxer::Publisher.parse_cli_options(ARGV)
+environment = cli_options.delete(:environment) || ENV["APP_ENV"] || ENV["RAILS_ENV"] || "development"
+options = Outboxer::Publisher::PUBLISH_MESSAGES_DEFAULTS.merge(cli_options)
+
+database_config = Outboxer::Database.config(
+  environment: environment,
+  pool: Outboxer::Publisher.pool(concurrency: options[:concurrency])
+)
+
+Outboxer::Database.connect(config: database_config)
+
+sqs_client = Aws::SQS::Client.new(region: ENV.fetch("AWS_REGION", "us-east-1"))
+sqs_queue_url = ENV.fetch("SQS_QUEUE_URL")
+
+begin
+  Outboxer::Publisher.publish_messages(batch_size: options[:batch_size]) do |publisher, messages|
+    begin
+      response = sqs_client.send_message_batch(
+        queue_url: sqs_queue_url,
+        entries: messages.map do |message|
+          {
+            id: message[:id].to_s,
+            message_body: {
+              messageable_type: message[:messageable_type],
+              messageable_id: message[:messageable_id]
+            }.to_json
+          }
+        end
+      )
+    rescue => error
+      Outboxer::Publisher.update_messages(
+        publisher_id: publisher[:id],
+        publisher_name: publisher[:name],
+        failed_messages: messages.map do |message|
+          {
+            id: message[:id],
+            exception: {
+              class_name: error.class.name,
+              message_text: error.message,
+              backtrace: error.backtrace
+            }
+          }
+        end
+      )
+    else
+      Outboxer::Publisher.update_messages(
+        publisher_id: publisher[:id],
+        publisher_name: publisher[:name],
+        published_message_ids: response.successful.map { |entry| { id: entry.id.to_i } },
+        failed_messages: response.failed.map do |entry|
+          {
+            id: entry.id.to_i,
+            exception: {
+              class_name: "Aws::SQS::Types::BatchResultErrorEntry",
+              message_text: "code=#{entry.code}, message=#{entry.message}, sender_fault=#{entry.sender_fault}"
+            }
+          }
+        end
+      )
+    end
+  end
+ensure
+  Outboxer::Database.disconnect
+end
+
 ```
 
 ---
