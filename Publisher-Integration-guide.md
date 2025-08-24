@@ -26,11 +26,23 @@ Publishing is performed only if:
 message[:messageable_type].to_s.end_with?("Event")
 ```
 
-The payload delivered to each broker is:
+### Payloads
 
-```json
-{ "id": "12345", "type": "InvoiceCreatedEvent" }
-```
+- **Sidekiq**  
+  The `Event` suffix in the class name is replaced with `Job`.  
+  The `messageable_id` is passed as the first positional argument.  
+  Example:
+
+  ```ruby
+  InvoiceCreatedJob.perform_async("12345")
+  ```
+
+- **All other brokers**  
+  The payload is delivered as JSON:
+
+  ```json
+  { "id": "12345", "type": "InvoiceCreatedEvent" }
+  ```
 
 ---
 
