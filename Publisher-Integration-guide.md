@@ -16,7 +16,7 @@ The publisher yields two values:
 ```ruby
 Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
   # publisher: { id:, name: }
-  # message: { messageable_id:, messageable_type:, ... }
+  # message: { id:, messageable_id:, messageable_type: }
 end
 ```
 
