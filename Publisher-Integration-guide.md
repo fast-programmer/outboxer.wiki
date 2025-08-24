@@ -20,7 +20,7 @@ Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
 end
 ```
 
-Publishing is performed only if:
+In this guide, publishing is only performed when events are created e.g.
 
 ```ruby
 message[:messageable_type].to_s.end_with?("Event")
