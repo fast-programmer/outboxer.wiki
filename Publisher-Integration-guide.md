@@ -58,7 +58,8 @@ Sidekiq.configure_client { |c| c.redis = { size: CONCURRENCY + 2 } }
 Outboxer::Publisher.publish_message(concurrency: CONCURRENCY) do |publisher, message|
   if message[:messageable_type].end_with?("Event")
     job_class = message[:messageable_type].sub(/Event\z/, "Job")
-    Sidekiq::Client.push("class" => job_class, "args" => [message[:messageable_id]])
+    jid = Sidekiq::Client.push("class" => job_class, "args" => [message[:messageable_id]])
+    raise "Sidekiq::Client#push failed" if jid.nil?
   end
 end
 ```
