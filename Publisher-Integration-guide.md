@@ -1,0 +1,218 @@
+# Publisher Integration Guide
+
+This guide shows how to integrate the `Outboxer::Publisher` with the most common message brokers and job queues.  
+Each example demonstrates:
+
+- Publishing messages from `Outboxer::Publisher`
+- Using `concurrency: 5` for processing
+- Thread-safe client initialization with `Thread.current`
+- Guarding so only messages where `messageable_type` ends with `Event` are published
+- Mapping `messageable_id` → `id` and `messageable_type` → `type`
+
+---
+
+## Summary
+
+The publisher yields two values:
+
+```ruby
+Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
+  # publisher: { id:, name: }
+  # message: { messageable_id:, messageable_type:, ... }
+end
+```
+
+Publishing is performed only if:
+
+```ruby
+message[:messageable_type].to_s.end_with?("Event")
+```
+
+The payload delivered to each broker is:
+
+```json
+{ "id": "12345", "type": "InvoiceCreatedEvent" }
+```
+
+---
+
+## Integrations
+
+### Sidekiq
+```ruby
+require "sidekiq"
+
+CONCURRENCY = 5
+Sidekiq.configure_client { |c| c.redis = { size: CONCURRENCY + 2 } }
+
+Outboxer::Publisher.publish_message(concurrency: CONCURRENCY) do |publisher, message|
+  if message[:messageable_type].to_s.end_with?("Event")
+    job_class = message[:messageable_type].to_s.sub(/Event\z/, "Job")
+    Sidekiq::Client.push("class" => job_class, "args" => [message[:messageable_id]])
+  end
+end
+```
+
+---
+
+### AWS SQS
+```ruby
+require "aws-sdk-sqs"
+
+Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
+  if message[:messageable_type].to_s.end_with?("Event")
+    aws_sqs_resource = Thread.current[:aws_sqs_resource] ||= Aws::SQS::Resource.new(region: "us-east-1")
+    aws_sqs_queue = Thread.current[:aws_sqs_queue] ||= aws_sqs_resource.create_queue(queue_name: "event-created")
+    aws_sqs_queue.send_message(
+      message_body: {
+        id: message[:messageable_id],
+        type: "InvoiceCreatedEvent"
+      }.to_json
+    )
+  end
+end
+```
+
+---
+
+### RabbitMQ / Bunny
+```ruby
+require "bunny"
+
+Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
+  if message[:messageable_type].to_s.end_with?("Event")
+    bunny_connection = Thread.current[:bunny_connection] ||= Bunny.new.tap(&:start)
+    bunny_channel = Thread.current[:bunny_channel] ||= bunny_connection.create_channel
+    bunny_channel.confirm_select unless bunny_channel.using_publisher_confirmations?
+    bunny_channel.default_exchange.publish(
+      {
+        id: message[:messageable_id],
+        type: "InvoiceCreatedEvent"
+      }.to_json,
+      routing_key: "event.created",
+      persistent: true
+    )
+    bunny_channel.wait_for_confirms
+  end
+end
+```
+
+---
+
+### Kafka (ruby-kafka)
+```ruby
+require "kafka"
+
+Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
+  if message[:messageable_type].to_s.end_with?("Event")
+    kafka_client = Thread.current[:kafka_client] ||= Kafka.new
+    kafka_producer = Thread.current[:kafka_producer] ||= kafka_client.producer(required_acks: :all)
+    kafka_producer.produce(
+      {
+        id: message[:messageable_id],
+        type: "InvoiceCreatedEvent"
+      }.to_json,
+      topic: "event_created",
+      key: message[:messageable_id].to_s
+    )
+    kafka_producer.deliver_messages
+  end
+end
+```
+
+---
+
+### Redis Streams
+```ruby
+require "redis"
+require "connection_pool"
+
+REDIS_POOL = ConnectionPool.new(size: 5) { Redis.new }
+
+Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
+  if message[:messageable_type].to_s.end_with?("Event")
+    REDIS_POOL.with do |redis_conn|
+      redis_conn.xadd("event_created",
+        {
+          "id" => message[:messageable_id].to_s,
+          "type" => "InvoiceCreatedEvent"
+        }
+      )
+    end
+  end
+end
+```
+
+---
+
+### Google Cloud Pub/Sub
+```ruby
+require "google/cloud/pubsub"
+
+Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
+  if message[:messageable_type].to_s.end_with?("Event")
+    gcp_pubsub_client = Thread.current[:gcp_pubsub_client] ||= Google::Cloud::Pubsub.new
+    gcp_pubsub_topic = Thread.current[:gcp_pubsub_topic] ||= gcp_pubsub_client.topic("event-created")
+    gcp_pubsub_topic.publish(
+      {
+        id: message[:messageable_id],
+        type: "InvoiceCreatedEvent"
+      }.to_json
+    )
+  end
+end
+```
+
+---
+
+### ActiveMQ / STOMP
+```ruby
+require "stomp"
+
+Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
+  if message[:messageable_type].to_s.end_with?("Event")
+    stomp_client = Thread.current[:stomp_client] ||= Stomp::Client.new
+    stomp_client.publish(
+      "/queue/event.created",
+      {
+        id: message[:messageable_id],
+        type: "InvoiceCreatedEvent"
+      }.to_json,
+      { "persistent" => "true" }
+    )
+  end
+end
+```
+
+---
+
+### NATS JetStream
+```ruby
+require "nats/io/client"
+
+Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
+  if message[:messageable_type].to_s.end_with?("Event")
+    nats_connection = Thread.current[:nats_connection] ||= NATS::IO::Client.new.tap { |c| c.connect }
+    nats_jetstream = Thread.current[:nats_jetstream] ||= nats_connection.jetstream
+    nats_jetstream.publish(
+      "event.created",
+      {
+        id: message[:messageable_id],
+        type: "InvoiceCreatedEvent"
+      }.to_json
+    )
+  end
+end
+```
+
+---
+
+## Contributing
+
+Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+
+---
+
+## License
+
+MIT
