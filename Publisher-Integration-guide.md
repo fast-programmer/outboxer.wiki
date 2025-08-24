@@ -1,5 +1,3 @@
-# Publisher Integration Guide
-
 This guide shows how to integrate the `Outboxer::Publisher` with the most common message brokers and job queues.  
 Each example demonstrates:
 
