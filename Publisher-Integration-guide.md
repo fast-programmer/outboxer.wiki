@@ -146,7 +146,7 @@ Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
     aws_sqs_queue.send_message(
       message_body: {
         id: message[:messageable_id],
-        type: "InvoiceCreatedEvent"
+        type: message[:messageable_type]
       }.to_json
     )
   end
@@ -167,7 +167,7 @@ Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
     bunny_channel.default_exchange.publish(
       {
         id: message[:messageable_id],
-        type: "InvoiceCreatedEvent"
+        type: message[:messageable_type]
       }.to_json,
       routing_key: "event.created",
       persistent: true
@@ -190,7 +190,7 @@ Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
     kafka_producer.produce(
       {
         id: message[:messageable_id],
-        type: "InvoiceCreatedEvent"
+        type: message[:messageable_type]
       }.to_json,
       topic: "event_created",
       key: message[:messageable_id]
@@ -215,7 +215,7 @@ Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
       redis_conn.xadd("event_created",
         {
           "id" => message[:messageable_id],
-          "type" => "InvoiceCreatedEvent"
+          "type" => message[:messageable_type]
         }
       )
     end
@@ -236,7 +236,7 @@ Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
     gcp_pubsub_topic.publish(
       {
         id: message[:messageable_id],
-        type: "InvoiceCreatedEvent"
+        type: message[:messageable_type]
       }.to_json
     )
   end
@@ -256,7 +256,7 @@ Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
       "/queue/event.created",
       {
         id: message[:messageable_id],
-        type: "InvoiceCreatedEvent"
+        type: message[:messageable_type]
       }.to_json,
       { "persistent" => "true" }
     )
@@ -278,7 +278,7 @@ Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
       "event.created",
       {
         id: message[:messageable_id],
-        type: "InvoiceCreatedEvent"
+        type: message[:messageable_type]
       }.to_json
     )
   end
