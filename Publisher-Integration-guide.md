@@ -27,6 +27,16 @@ end
 
 ### Sidekiq
 
+#### Enable superfetch
+
+If you're using Sidekiq Pro, it is strongly recommended to enable [superfetch](https://github.com/sidekiq/sidekiq/wiki/Reliability/85d49e4a3dabbd7196dd99b3ae918fb1086cde8c#using-super_fetch) to prevent Sidekiq from loosing jobs during a crash.
+
+```ruby
+Sidekiq.configure_server do |config|
+  config.super_fetch!
+end
+```
+
 #### When event created, perform event created job async
 
 ```ruby
