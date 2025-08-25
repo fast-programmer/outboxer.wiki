@@ -49,6 +49,33 @@ message[:messageable_type].end_with?("Event")
 ## Integrations
 
 ### Sidekiq
+
+#### When event created, perform event created job async
+
+```ruby
+require "sidekiq"
+require_relative "app/jobs/event_created_job"
+
+CONCURRENCY = 5
+Sidekiq.configure_client { |c| c.redis = { size: CONCURRENCY + 2 } }
+
+Outboxer::Publisher.publish_message(concurrency: CONCURRENCY) do |publisher, message|
+  if message[:messageable_type].end_with?("Event")
+    jid = EventCreatedJob.perform_async(message[:messageable_type], message[:messageable_id])
+
+    if jid.nil?
+      raise(
+        "EventCreatedJob.perform_async returned nil for " \
+        "message id=#{message[:id]} "\
+        "messageable_type=#{message[:messageable_type]} " \
+        "messageable_id=#{message[:messageable_id]} " \
+      )
+  end
+end
+```
+
+#### When event created, perform same job async
+
 ```ruby
 require "sidekiq"
 
@@ -59,7 +86,14 @@ Outboxer::Publisher.publish_message(concurrency: CONCURRENCY) do |publisher, mes
   if message[:messageable_type].end_with?("Event")
     job_class = message[:messageable_type].sub(/Event\z/, "Job")
     jid = Sidekiq::Client.push("class" => job_class, "args" => [message[:messageable_id]])
-    raise "Sidekiq::Client#push failed" if jid.nil?
+
+    if jid.nil?
+      raise(
+        "Sidekiq::Client#push returned nil for "\
+        "message id=#{message[:id]} "\
+        "messageable_type=#{message[:messageable_type]} " \
+        "messageable_id=#{message[:messageable_id]}"
+      ) 
   end
 end
 ```
