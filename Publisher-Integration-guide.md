@@ -1,9 +1,10 @@
-This guide shows how to integrate the `Outboxer::Publisher` with the most common message brokers and job queues.  
+This guide shows how to integrate the `Outboxer::Publisher` with the most common message brokers and job queues.
+
 Each example demonstrates:
 
 - Publishing messages from `Outboxer::Publisher`
-- Using `concurrency: 5` for processing
-- Thread-safe client initialization with `Thread.current`
+- Enabling concurrency
+- Initializing threadsafe clients with `Thread.current`
 - Guarding so only messages where `messageable_type` ends with `Event` are published
 - Mapping `messageable_id` → `id` and `messageable_type` → `type`
 
@@ -120,7 +121,7 @@ Outboxer::Publisher.publish_message(concurrency: CONCURRENCY) do |publisher, mes
 end
 ```
 
-**Note:** to handle new events, this option requires the publisher to be redeployed
+**Note:** to handle new events, this option requires the publisher to be redeployed.
 
 ---
 
@@ -129,7 +130,7 @@ end
 require "aws-sdk-sqs"
 
 Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
-  if message[:messageable_type].]end_with?("Event")
+  if message[:messageable_type].end_with?("Event")
     aws_sqs_resource = Thread.current[:aws_sqs_resource] ||= Aws::SQS::Resource.new(region: "us-east-1")
     aws_sqs_queue = Thread.current[:aws_sqs_queue] ||= aws_sqs_resource.create_queue(queue_name: "event-created")
     aws_sqs_queue.send_message(
