@@ -42,7 +42,7 @@ message[:messageable_type].end_with?("Event")
 
 ```ruby
 Accountify::InvoiceCreatedEvent { id: "12345" }
--> EventCreatedJob.perform_async("12345", "Accountify::InvoiceCreated")
+-> EventCreatedJob.perform_async("12345", "Accountify::InvoiceCreatedEvent")
 ```
 
 ```ruby
@@ -100,7 +100,7 @@ end
 
 ```ruby
 InvoiceCreatedEvent { id: "12345" } ->
-Accountify::InvoiceCreatedJob.perform_async("12345", "Accountify::InvoiceCreated")
+Accountify::InvoiceCreatedJob.perform_async("12345", "Accountify::InvoiceCreatedEvent")
 ```
 
 ```ruby
@@ -131,6 +131,8 @@ Outboxer::Publisher.publish_message(concurrency: CONCURRENCY) do |publisher, mes
   end
 end
 ```
+
+**Note:** to handle new events, this option requires the publisher to be redeployed
 
 ---
 
