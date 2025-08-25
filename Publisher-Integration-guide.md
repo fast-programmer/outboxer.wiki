@@ -29,12 +29,11 @@ message[:messageable_type].end_with?("Event")
 ### Payloads
 
 - **Sidekiq**  
-  The `Event` suffix in the class name is replaced with `Job`.  
-  The `messageable_id` is passed as the first positional argument.  
-  Example:
+  Examples:
 
   ```ruby
-  InvoiceCreatedJob.perform_async("12345")
+  Accountify::InvoiceCreatedJob.perform_async("12345")
+  EventCreatedJob.perform_async("12345", "Accountify::InvoiceCreated")
   ```
 
 - **All other brokers**  
@@ -57,11 +56,11 @@ require "sidekiq"
 require_relative "app/jobs/event_created_job"
 
 CONCURRENCY = 5
-Sidekiq.configure_client { |c| c.redis = { size: CONCURRENCY + 2 } }
+Sidekiq.configure_client { |client| client.redis = { size: CONCURRENCY + 2 } }
 
 Outboxer::Publisher.publish_message(concurrency: CONCURRENCY) do |publisher, message|
   if message[:messageable_type].end_with?("Event")
-    jid = EventCreatedJob.perform_async(message[:messageable_type], message[:messageable_id])
+    jid = EventCreatedJob.perform_async(message[:messageable_id], message[:messageable_type])
 
     if jid.nil?
       raise(
@@ -80,7 +79,7 @@ end
 require "sidekiq"
 
 CONCURRENCY = 5
-Sidekiq.configure_client { |c| c.redis = { size: CONCURRENCY + 2 } }
+Sidekiq.configure_client { |client| client.redis = { size: CONCURRENCY + 2 } }
 
 Outboxer::Publisher.publish_message(concurrency: CONCURRENCY) do |publisher, message|
   if message[:messageable_type].end_with?("Event")
@@ -94,6 +93,37 @@ Outboxer::Publisher.publish_message(concurrency: CONCURRENCY) do |publisher, mes
         "messageable_type=#{message[:messageable_type]} " \
         "messageable_id=#{message[:messageable_id]}"
       ) 
+  end
+end
+```
+
+### When event created, perform custom jobs async
+
+```ruby
+require "sidekiq"
+
+CONCURRENCY = 5
+Sidekiq.configure_client { |client| client.redis = { size: CONCURRENCY + 2 } }
+
+EVENT_TO_JOB = {
+  "InvoiceCreatedEvent" => "Accountify::InvoiceCreatedJob",
+  "UserCreatedEvent"    => "IAM::UserCreatedJob",
+}
+
+Outboxer::Publisher.publish_message(concurrency: CONCURRENCY) do |publisher, message|
+  job_class = EVENT_TO_JOB[message[:messageable_type]]
+
+  if job_class
+    jid = Sidekiq::Client.push("class" => job_class, "args" => [message[:messageable_id]])
+
+    if jid.nil?
+      raise(
+        "Sidekiq::Client#push returned nil for " \
+        "message id=#{message[:id]} " \
+        "messageable_type=#{message[:messageable_type]} " \
+        "messageable_id=#{message[:messageable_id]}"
+      )
+    end
   end
 end
 ```
