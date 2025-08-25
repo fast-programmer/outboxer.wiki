@@ -20,18 +20,6 @@ Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
 end
 ```
 
-In this guide, publishing is only performed when events are created e.g.
-
-```ruby
-message[:messageable_type].end_with?("Event")
-```
-
-### Payload sent to message brokers:
-
-```json
-{ "id": "12345", "type": "InvoiceCreatedEvent" }
-```
-
 ---
 
 ## Integrations
