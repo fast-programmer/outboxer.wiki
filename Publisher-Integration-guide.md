@@ -11,7 +11,7 @@ Each example demonstrates:
 
 ## Summary
 
-The publisher yields two values:
+The multithreaded publisher yields two hashes concurrently:
 
 ```ruby
 Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
@@ -26,11 +26,11 @@ In this guide, publishing is only performed when events are created e.g.
 message[:messageable_type].end_with?("Event")
 ```
 
-### Broker payload
+### Payload sent to message brokers:
 
-  ```json
-  { "id": "12345", "type": "InvoiceCreatedEvent" }
-  ```
+```json
+{ "id": "12345", "type": "InvoiceCreatedEvent" }
+```
 
 ---
 
@@ -41,7 +41,8 @@ message[:messageable_type].end_with?("Event")
 #### When event created, perform event created job async
 
 ```ruby
-Accountify::InvoiceCreatedEvent { id: "12345" } -> EventCreatedJob.perform_async("12345", "Accountify::InvoiceCreated")
+Accountify::InvoiceCreatedEvent { id: "12345" }
+-> EventCreatedJob.perform_async("12345", "Accountify::InvoiceCreated")
 ```
 
 ```ruby
@@ -69,7 +70,7 @@ end
 #### When event created, perform same job async
 
 ```ruby
-Accountify::InvoiceCreatedEvent -> 
+Accountify::InvoiceCreatedEvent -> { id: "12345" }
 Accountify::InvoiceCreatedJob.perform_async("12345")
 ```
 
@@ -96,6 +97,11 @@ end
 ```
 
 ### When event created, perform custom job async (using a mapping)
+
+```ruby
+InvoiceCreatedEvent { id: "12345" } ->
+Accountify::InvoiceCreatedJob.perform_async("12345", "Accountify::InvoiceCreated")
+```
 
 ```ruby
 require "sidekiq"
