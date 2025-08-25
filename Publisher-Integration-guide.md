@@ -26,18 +26,7 @@ In this guide, publishing is only performed when events are created e.g.
 message[:messageable_type].end_with?("Event")
 ```
 
-### Payloads
-
-- **Sidekiq**  
-  Examples:
-
-  ```ruby
-  Accountify::InvoiceCreatedJob.perform_async("12345")
-  EventCreatedJob.perform_async("12345", "Accountify::InvoiceCreated")
-  ```
-
-- **All other brokers**  
-  The payload is delivered as JSON:
+### Broker payload
 
   ```json
   { "id": "12345", "type": "InvoiceCreatedEvent" }
@@ -50,6 +39,10 @@ message[:messageable_type].end_with?("Event")
 ### Sidekiq
 
 #### When event created, perform event created job async
+
+```ruby
+Accountify::InvoiceCreatedEvent { id: "12345" } -> EventCreatedJob.perform_async("12345", "Accountify::InvoiceCreated")
+```
 
 ```ruby
 require "sidekiq"
@@ -76,6 +69,11 @@ end
 #### When event created, perform same job async
 
 ```ruby
+Accountify::InvoiceCreatedEvent -> 
+Accountify::InvoiceCreatedJob.perform_async("12345")
+```
+
+```ruby
 require "sidekiq"
 
 CONCURRENCY = 5
@@ -97,7 +95,7 @@ Outboxer::Publisher.publish_message(concurrency: CONCURRENCY) do |publisher, mes
 end
 ```
 
-### When event created, perform custom jobs async
+### When event created, perform custom job async (using a mapping)
 
 ```ruby
 require "sidekiq"
