@@ -38,7 +38,7 @@ class EventCreatedChannel < ApplicationCable::Channel
 end
 ```
 
-#### Publisher
+#### Publisher block
 
 ```ruby
 Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
@@ -51,7 +51,7 @@ Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
 end
 ```
 
-#### Front end
+#### Frontend subscription
 
 ```ruby
 consumer.subscriptions.create("EventCreatedChannel", {
