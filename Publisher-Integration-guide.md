@@ -53,7 +53,7 @@ end
 
 #### Frontend subscription
 
-```ruby
+```javascript
 consumer.subscriptions.create("EventCreatedChannel", {
   received(data) {
     console.log("event:", data);
