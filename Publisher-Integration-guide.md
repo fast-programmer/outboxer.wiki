@@ -3,6 +3,7 @@ This guide shows how to integrate th `Outboxer::Publisher.publish_message` block
 Examples below demonstrate how to:
 
 - Publish messages from `Outboxer::Publisher`
+- Ensure optimised connection pool setup
 - Enable concurrency
 - Initialize threadsafe clients with `Thread.current`
 - Guard so only messages where `messageable_type` ends with `Event` are published
