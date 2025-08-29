@@ -26,6 +26,44 @@ end
 
 ## Integrations
 
+### Action Cable
+
+#### Backend channel
+
+```ruby
+class EventCreatedChannel < ApplicationCable::Channel
+  def subscribed
+    stream_from "event_created"
+  end
+end
+```
+
+#### Publisher
+
+```ruby
+Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
+  if message[:messageable_type].end_with?("Event")
+    ActionCable.server.broadcast(
+      "event_created",
+      { id: message[:messageable_id], type: message[:messageable_type] }
+    )
+  end
+end
+```
+
+#### Front end
+
+```ruby
+consumer.subscriptions.create("EventCreatedChannel", {
+  received(data) {
+    console.log("event:", data);
+  },
+});
+```
+
+
+####
+
 ### Sidekiq
 
 #### Enable superfetch
