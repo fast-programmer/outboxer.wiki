@@ -134,44 +134,6 @@ Outboxer::Publisher.publish_message(concurrency: CONCURRENCY) do |publisher, mes
 end
 ```
 
-### When event created, perform custom job async (using a mapping)
-
-```ruby
-InvoiceCreatedEvent { id: "12345" } ->
-Accountify::InvoiceCreatedJob.perform_async("12345", "Accountify::InvoiceCreatedEvent")
-```
-
-```ruby
-require "sidekiq"
-
-CONCURRENCY = 5
-Sidekiq.configure_client { |client| client.redis = { size: CONCURRENCY + 2 } }
-
-EVENT_TO_JOB = {
-  "InvoiceCreatedEvent" => "Accountify::InvoiceCreatedJob",
-  "UserCreatedEvent"    => "IAM::UserCreatedJob",
-}
-
-Outboxer::Publisher.publish_message(concurrency: CONCURRENCY) do |publisher, message|
-  job_class = EVENT_TO_JOB[message[:messageable_type]]
-
-  if job_class
-    jid = Sidekiq::Client.push("class" => job_class, "args" => [message[:messageable_id]])
-
-    if jid.nil?
-      raise(
-        "Sidekiq::Client#push returned nil for " \
-        "message id=#{message[:id]} " \
-        "messageable_type=#{message[:messageable_type]} " \
-        "messageable_id=#{message[:messageable_id]}"
-      )
-    end
-  end
-end
-```
-
-**Note:** to handle new events, this option requires the publisher to be redeployed.
-
 ---
 
 ### AWS SQS
