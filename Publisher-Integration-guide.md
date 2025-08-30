@@ -1,11 +1,11 @@
-This guide shows how to integrate th `Outboxer::Publisher.publish_message` block with the most common job queues and message brokers.
+This guide shows how to implement the `Outboxer::Publisher.publish_message` block for popular job queues and message brokers.
 
 Examples below demonstrate how to:
 
 - Publish messages from `Outboxer::Publisher`
 - Ensure optimised connection pool setup
 - Enable concurrency
-- Initialize threadsafe clients with `Thread.current`
+- Initialise thread safe clients with `Thread.current`
 - Guard so only messages where `messageable_type` ends with `Event` are published
 - Map `messageable_id` → `id` and `messageable_type` → `type`
 
