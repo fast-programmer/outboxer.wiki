@@ -38,6 +38,16 @@ class EventCreatedChannel < ApplicationCable::Channel
 end
 ```
 
+#### Frontend subscription
+
+```javascript
+consumer.subscriptions.create("EventCreatedChannel", {
+  received(data) {
+    console.log("event:", data);
+  },
+});
+```
+
 #### Publisher block
 
 ```ruby
@@ -49,19 +59,8 @@ Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
     )
   end
 end
+
 ```
-
-#### Frontend subscription
-
-```javascript
-consumer.subscriptions.create("EventCreatedChannel", {
-  received(data) {
-    console.log("event:", data);
-  },
-});
-```
-
-
 ####
 
 ### Sidekiq
