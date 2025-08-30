@@ -87,7 +87,8 @@ require "sidekiq"
 require_relative "app/jobs/event_created_job"
 
 CONCURRENCY = 5
-Sidekiq.configure_client { |client| client.redis = { size: CONCURRENCY + 2 } }
+
+Sidekiq.configure_client { |client| client.redis = { size: CONCURRENCY + 3 } }
 
 Outboxer::Publisher.publish_message(concurrency: CONCURRENCY) do |publisher, message|
   if message[:messageable_type].end_with?("Event")
