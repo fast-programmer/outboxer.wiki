@@ -35,16 +35,16 @@ module Outboxer
           while status != Status::TERMINATING
             case status
             when Status::STOPPED
-              sleep(0.1)
+              sleep(1)
             when Status::PUBLISHING
               begin
-                message_published = Outboxer::Message.publish do |message|
-                  block.call(message)
-                  sleep(rand(0.05..0.15))
+                message = Outboxer::Message.publish { |message| block.call(message) }
+
+                if message.nil?
+                  sleep(1)
                 end
-                sleep(0.1) if message_published.nil?
               rescue StandardError
-                sleep(0.5)
+                sleep(1)
               end
             end
           end
