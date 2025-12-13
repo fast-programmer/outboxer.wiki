@@ -1,5 +1,3 @@
-# The Dual Write Problem
-
 Modern event-driven systems often need to perform **two related writes**:
 
 1. Insert an event row into an SQL database table
