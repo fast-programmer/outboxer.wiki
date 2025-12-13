@@ -4,6 +4,30 @@ This page details how to implement the `Outboxer::Publisher.publish_message` blo
 
 ## Integrations
 
+####
+
+### Sidekiq
+
+#### Enable superfetch
+
+If you're using Sidekiq Pro, it is strongly recommended to enable [superfetch](https://github.com/sidekiq/sidekiq/wiki/Reliability/85d49e4a3dabbd7196dd99b3ae918fb1086cde8c#using-super_fetch) to prevent Sidekiq from loosing jobs during a crash.
+
+```ruby
+Sidekiq.configure_server do |config|
+  config.super_fetch!
+end
+```
+
+#### Handle async
+
+```ruby
+Outboxer::Publisher.publish_message do |publisher, message|
+  job_class_name = "#{message[:messageable_type]}CreatedJob"
+  job_class = Object.const_get(job_class_name)
+  job_class.perform_async(message[:messageable_type], message[:messageable_id])
+end
+```
+
 ### Action Cable
 
 #### Backend channel
@@ -24,43 +48,6 @@ consumer.subscriptions.create("EventCreatedChannel", {
     console.log("event:", data);
   },
 });
-```
-
-#### Publisher block
-
-```ruby
-Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
-  if message[:messageable_type].end_with?("Event")
-    ActionCable.server.broadcast(
-      "event_created",
-      { id: message[:messageable_id], type: message[:messageable_type] }
-    )
-  end
-end
-
-```
-####
-
-### Sidekiq
-
-#### Enable superfetch
-
-If you're using Sidekiq Pro, it is strongly recommended to enable [superfetch](https://github.com/sidekiq/sidekiq/wiki/Reliability/85d49e4a3dabbd7196dd99b3ae918fb1086cde8c#using-super_fetch) to prevent Sidekiq from loosing jobs during a crash.
-
-```ruby
-Sidekiq.configure_server do |config|
-  config.super_fetch!
-end
-```
-
-#### Handle event async
-
-```ruby
-Outboxer::Publisher.publish_message do |publisher, message|
-  job_class_name = "#{message[:messageable_type]}CreatedJob"
-  job_class = Object.const_get(job_class_name)
-  job_class.perform_async(message[:messageable_type], message[:messageable_id])
-end
 ```
 
 ---
