@@ -1,15 +1,4 @@
-This page shows how to implement the `Outboxer::Publisher.publish_message` block for Sidekiq and popular message brokers.
-
-## Summary
-
-The multithreaded publisher yields two hashes:
-
-```ruby
-Outboxer::Publisher.publish_message do |publisher, message|
-  # publisher => { id: }
-  # message   => { id:, messageable_id:, messageable_type: }
-end
-```
+This page details how to implement the `Outboxer::Publisher.publish_message` block for popular background job libraries and message publishers.
 
 ---
 
