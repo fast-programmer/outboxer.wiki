@@ -1,24 +1,13 @@
-This guide shows how to implement the `Outboxer::Publisher.publish_message` block for popular job queues and message brokers.
-
-Examples below demonstrate how to:
-
-- Publish messages from `Outboxer::Publisher`
-- Ensure optimised connection pool setup
-- Enable concurrency
-- Initialise thread safe clients with `Thread.current`
-- Guard so only messages where `messageable_type` ends with `Event` are published
-- Map `messageable_id` → `id` and `messageable_type` → `type`
-
----
+This guide shows how to implement the `Outboxer::Publisher.publish_message` block for popular background job processing frameworks and message brokers.
 
 ## Summary
 
-The multithreaded publisher yields two hashes concurrently:
+The multithreaded publisher yields two hashes:
 
 ```ruby
-Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
-  # publisher: { id:, name: }
-  # message: { id:, messageable_id:, messageable_type: }
+Outboxer::Publisher.publish_message do |publisher, message|
+  # publisher => { id: }
+  # message   => { id:, messageable_id:, messageable_type: }
 end
 ```
 
