@@ -1,17 +1,13 @@
-# 🐞 The Dual Write Problem: What It Is and How It Breaks Your System
+When building event-driven systems, it's common to perform two actions in sequence:
 
-When building distributed or event-driven systems, it's common to perform two actions in sequence:
+1. Create an event row in the database
+2. Queue a background job (or publish a message) to handle the event asynchronously (e.g., using Sidekiq, Kafka, etc.).
 
-1. Insert a record into the database (e.g., creating an event).
-2. Queue a background job or publish a message to handle the event asynchronously (e.g., using Sidekiq, Kafka, etc.).
-
-This requirement however introduces a critical bug known as the **dual write problem**.
+This can not be guaranteed however, as transactions can not span different systems
 
 ---
 
 ## 💥 The Bug
-
-The database write and queuing of a message are **not atomic**. If the process crashes in between, you're left in an inconsistent state.
 
 ### Example in Ruby
 
@@ -76,12 +72,6 @@ Then, a background **publisher** process reads from the `outbox_messages` table 
 - **Durability**: Messages persist even if the process crashes  
 - **Observability**: You can monitor unprocessed messages  
 - **Scalability**: Works across multiple services or systems
-
----
-
-> **The dual write bug causes data loss or inconsistency when a system crash happens between a DB commit and a queue write.**
->
-> The transactional outbox pattern prevents this by capturing the intent to publish *inside* the same transaction.
 
 ---
 
