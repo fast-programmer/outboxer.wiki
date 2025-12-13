@@ -1,7 +1,7 @@
-Modern event-driven systems often need to perform **two related writes**:
+Modern event-driven systems often need to:
 
 1. Insert an event row into an SQL database table
-2. Write a background job into redis to handle that event out of band
+2. Push an event handler job onto a Redis queue
 
 These two steps usually happen **one after the other**—but critically, they **cannot be wrapped in a single transaction** as they involve different systems.
 
