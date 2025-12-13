@@ -1,4 +1,4 @@
-This guide shows how to implement the `Outboxer::Publisher.publish_message` block for popular background job processing frameworks and message brokers.
+This page shows how to implement the `Outboxer::Publisher.publish_message` block for Sidekiq and popular message brokers.
 
 ## Summary
 
