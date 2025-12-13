@@ -21,7 +21,7 @@ end
 #### Handle async
 
 ```ruby
-Outboxer::Publisher.publish_message do |publisher, message|
+Outboxer::Publisher.publish_message(concurrency: 5) do |publisher, message|
   job_class_name = "#{message[:messageable_type]}CreatedJob"
   job_class = Object.const_get(job_class_name)
   job_class.perform_async(message[:messageable_type], message[:messageable_id])
