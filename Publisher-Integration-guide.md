@@ -2,8 +2,6 @@ This page details how to implement the `Outboxer::Publisher.publish_message` blo
 
 ---
 
-## Integrations
-
 ####
 
 ### Sidekiq
