@@ -57,8 +57,10 @@ This is the foundation of how Outboxer works.
 
 ```ruby
 ActiveRecord::Base.transaction do
-  event = Event.create!(...)
-  Outboxer::Message.enqueue(messageable: event)
+  invoice = Invoice.find_by!(id: id)
+  event = InvoiceUpdatedEvent.create!(eventable: invoice)
+
+  Outboxer::Message.queue(messageable: event)
 end
 ```
 
